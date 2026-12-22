@@ -353,7 +353,8 @@ class CoreCoordinator(BaseGarminCoordinator):
         data = await self.client.fetch_core_data(
             latest_heart_rate=LATEST_HEART_RATE_CONTEXT in contexts
         )
-        data = {**data, **sleep_timeline(self._sleep_raw)}
+        timeline = sleep_timeline(self._sleep_raw)
+        data = {**data, **{key: value for key, value in timeline.items() if value}}
         if YESTERDAY_CONTEXT not in contexts:
             return data
         try:

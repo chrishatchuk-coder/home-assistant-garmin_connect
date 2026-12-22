@@ -216,7 +216,9 @@ series:
 | Muscle Mass / Bone Mass | Mass measurements in kg |
 | Visceral Fat | Visceral fat percentage |
 | Physique Rating | Body physique rating |
-| Metabolic Age | Estimated metabolic age |
+| Metabolic Age | Estimated metabolic age in years |
+
+> **Metabolic age shows a huge number in the Garmin Connect app?** For uploaded measurements (e.g. via `add_body_composition`) and some scale imports, Garmin stores metabolic age in milliseconds, so 52 years shows as 1640960152000 in the app. The sensor converts it back to years. The app's display is Garmin's and can't be fixed from here.
 
 ### Hydration
 
@@ -298,8 +300,9 @@ series:
 
 | Sensor | Description |
 |--------|-------------|
-| Last Activity | Most recent activity with details |
+| Last Activity | Most recent activity with details; rides include `averageBikeCadence` / `maxBikeCadence`, also for types like mountain biking where Garmin leaves cadence out of the list |
 | Last Activities | Recent activities list (attributes) |
+| Dogs | Number of dogs on your account (diagnostic); their Garmin IDs are in the `dogs` attribute |
 | Last Workout / Workouts | Scheduled/planned training sessions |
 | Today's Scheduled Workout | Today's training-calendar session, e.g. from a Garmin Coach plan, with its steps and targets (see below) |
 | Next Scheduled Workout | The next upcoming training-calendar session (today or later), with its steps and targets (see below) |
@@ -473,7 +476,7 @@ Record body composition metrics to Garmin Connect.
 | `basal_met` | No | Basal metabolic rate (kcal) |
 | `active_met` | No | Active metabolic rate (kcal) |
 | `physique_rating` | No | Physique rating (1–9) |
-| `metabolic_age` | No | Metabolic age (years) |
+| `metabolic_age` | No | Metabolic age in whole years (decimals are dropped) |
 | `visceral_fat_rating` | No | Visceral fat rating (1–59) |
 
 ```yaml
@@ -551,30 +554,31 @@ data:
 
 ### garmin_connect.upload_activity
 
-Upload an activity file (FIT, GPX, TCX) to Garmin Connect.
+Upload an activity file (FIT, GPX, TCX) to Garmin Connect. Admin users only; automations and scripts can always use it.
 
 | Parameter | Required | Description |
 |-----------|----------|-------------|
 | `entity_id` | No | Garmin Connect entity whose account should receive the upload |
-| `file_path` | Yes | `.fit`, `.gpx` or `.tcx` file, absolute or relative to the HA config directory. Paths outside the config directory must be in `allowlist_external_dirs` |
+| `file_path` | Yes | `.fit`, `.gpx` or `.tcx` file in `<config>/garmin_activities/` or in a directory listed in `allowlist_external_dirs`; absolute or relative to the HA config directory |
 
 ```yaml
 action: garmin_connect.upload_activity
 data:
   entity_id: sensor.garmin_connect_last_activity
-  file_path: "activities/morning_run.fit"
+  file_path: "garmin_activities/morning_run.fit"
 ```
 
 ### garmin_connect.download_activity
 
-Download an activity file from Garmin Connect and save it on the HA host. Supports response data with the saved path and size.
+Download an activity file from Garmin Connect and save it on the HA host. Supports response data with the saved path and size. Admin users only; automations and scripts can always use it.
 
 | Parameter | Required | Description |
 |-----------|----------|-------------|
 | `entity_id` | No | Garmin Connect entity whose account owns the activity |
 | `activity_id` | Yes | Garmin activity ID (see `last_activity` sensor attributes) |
 | `file_format` | No | `fit` (default, extracted from original zip), `original` (raw zip), `tcx`, `gpx`, `kml`, `csv` |
-| `file_path` | No | Target file or directory. Custom paths must be in `allowlist_external_dirs`. Defaults to `<config>/garmin_activities/activity_<id>.<format>` |
+| `file_path` | No | Target file or directory in `<config>/garmin_activities/` or in a directory listed in `allowlist_external_dirs`. A file name must end in the format's extension (`.zip` for `original`). Defaults to `<config>/garmin_activities/activity_<id>.<format>` |
+| `overwrite` | No | Replace the file if it already exists (default `false`; an existing file is an error) |
 
 ```yaml
 action: garmin_connect.download_activity
@@ -644,6 +648,25 @@ action: garmin_connect.add_gear_to_activity
 data:
   activity_id: 12345678901
   entity_id: sensor.garmin_connect_my_running_shoes
+```
+
+### garmin_connect.add_dog_to_activity / garmin_connect.remove_dog_from_activity
+
+Add dogs to an activity or remove them. Adding keeps the dogs already on the activity. Garmin does not expose dog names, only IDs; the Dogs sensor lists them.
+
+To find a dog's ID, tag one activity with the dog in the Garmin Connect app, then read `dogProfileIds` in the attributes of the Last activities sensor.
+
+| Parameter | Required | Description |
+|-----------|----------|-------------|
+| `activity_id` | Yes | Activity ID (from last_activity sensor attributes) |
+| `dog_id` | Yes | Garmin dog ID, or a list of IDs |
+| `entity_id` | No | Any Garmin Connect entity, to pick the account when more than one is configured |
+
+```yaml
+action: garmin_connect.add_dog_to_activity
+data:
+  activity_id: 12345678901
+  dog_id: [1001, 1002]
 ```
 
 ### Workouts
