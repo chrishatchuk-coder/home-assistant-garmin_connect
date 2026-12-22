@@ -615,6 +615,14 @@
     }
   },
   "services": {
+    "get_sleep_night": {
+      "name": "Pobierz noc snu",
+      "description": "Pobiera z Garmin Connect przebieg faz snu, niespokojne momenty i nocny stres dla jednej nocy i zwraca je.",
+      "fields": {
+        "date": { "name": "Data", "description": "Poranek, w którym noc się zakończyła (data snu według Garmin)." },
+        "entity_id": { "name": "Encja", "description": "Opcjonalna encja Garmin Connect, której konto ma zostać odczytane." }
+      }
+    },
     "download_activity": {
       "name": "Pobierz aktywność",
       "description": "Pobierz plik aktywności z Garmin Connect i zapisz go w systemie Home Assistant.",
@@ -962,6 +970,7 @@
     }
   },
   "exceptions": {
+    "get_sleep_night_failed": { "message": "Nie udało się pobrać nocy snu: {error}" },
     "download_activity_failed": {
       "message": "Nie udało się pobrać aktywności: {error}"
     },

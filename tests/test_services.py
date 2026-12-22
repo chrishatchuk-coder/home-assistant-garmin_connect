@@ -149,6 +149,7 @@ async def test_setup_registers_all_services(
         "schedule_workout",
         "unschedule_workout",
         "get_day_summary",
+        "get_sleep_night",
     }
 
 

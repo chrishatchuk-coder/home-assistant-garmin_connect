@@ -297,6 +297,14 @@
     }
   },
   "services": {
+    "get_sleep_night": {
+      "name": "Schlafnacht abrufen",
+      "description": "Ruft den Schlafphasenverlauf, die unruhigen Momente und den nächtlichen Stress einer Nacht von Garmin Connect ab und gibt sie zurück.",
+      "fields": {
+        "date": { "name": "Datum", "description": "Der Morgen, an dem die Nacht endete (Garmins Schlafdatum)." },
+        "entity_id": { "name": "Entität", "description": "Optionale Garmin-Connect-Entität, deren Konto gelesen wird." }
+      }
+    },
     "set_active_gear": {
       "name": "Aktive Ausrüstung festlegen",
       "description": "Legt eine Ausrüstung als aktiv bzw. Standard für einen Aktivitätstyp fest.",
@@ -473,6 +481,7 @@
     }
   },
   "exceptions": {
+    "get_sleep_night_failed": { "message": "Schlafnacht konnte nicht abgerufen werden: {error}" },
     "auth_failed": { "message": "Anmeldung bei Garmin Connect fehlgeschlagen: {error}" },
     "reauth_required": { "message": "Die Garmin-Connect-Zugangsdaten für {account} müssen erneut bestätigt werden" },
     "update_failed": { "message": "Fehler beim Abrufen der Garmin-Connect-Daten ({data}): {error}" },

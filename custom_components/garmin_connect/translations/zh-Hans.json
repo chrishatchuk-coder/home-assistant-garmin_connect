@@ -297,6 +297,14 @@
     }
   },
   "services": {
+    "get_sleep_night": {
+      "name": "获取夜间睡眠",
+      "description": "从 Garmin Connect 获取某一晚的睡眠阶段时间线、不安稳时刻和夜间压力并返回。",
+      "fields": {
+        "date": { "name": "日期", "description": "该晚结束的早晨（Garmin 的睡眠日期）。" },
+        "entity_id": { "name": "实体", "description": "可选的 Garmin Connect 实体，用于指定读取哪个账户。" }
+      }
+    },
     "add_nutrition_log": {
       "name": "添加营养记录",
       "description": "向 Garmin Connect 记录一条快速添加的营养条目。需要 Connect+ 订阅，并已在 Garmin Connect 应用中完成营养初始设置。",
@@ -473,6 +481,7 @@
     }
   },
   "exceptions": {
+    "get_sleep_night_failed": { "message": "获取夜间睡眠失败：{error}" },
     "create_workout_failed": { "message": "创建训练失败：{error}" },
     "create_workout_schedule_failed": { "message": "训练 {workout_id} 已创建，但无法安排：{error}" },
     "update_workout_failed": { "message": "更新训练失败：{error}" },

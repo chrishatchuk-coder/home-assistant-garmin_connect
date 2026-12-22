@@ -582,3 +582,77 @@ async def test_translated_errors_render_their_cause(hass: HomeAssistant) -> None
         translation_placeholders={"data": "core", "error": "503"},
     )
     assert str(failed) == "Error fetching Garmin Connect core data: 503"
+
+
+# ── Sleep timeline ──────────────────────────────────────────────────────────
+
+_RAW_SLEEP = {
+    "dailySleepDTO": {
+        "sleepStartTimestampGMT": 1792188000000,
+        "sleepEndTimestampGMT": 1792216800000,
+        "deepSleepSeconds": 3600,
+        "sleepScores": {"overall": {"value": 81}},
+    },
+    "sleepLevels": [
+        {
+            "startGMT": "2026-10-16T22:00:00.0",
+            "endGMT": "2026-10-16T22:30:00.0",
+            "activityLevel": 1.0,
+        },
+        {
+            "startGMT": "2026-10-16T22:30:00.0",
+            "endGMT": "2026-10-16T23:00:00.0",
+            "activityLevel": 0.0,
+        },
+        {"startGMT": "bad", "endGMT": None, "activityLevel": 9},
+    ],
+    "sleepRestlessMoments": [{"value": 1, "startGMT": 1792188060000}],
+    "sleepStress": [
+        {"value": 20, "startGMT": 1792188000000},
+        {"value": -1, "startGMT": 1792188180000},
+    ],
+}
+_LEVELS = [
+    {"start": "2026-10-16T22:00:00Z", "end": "2026-10-16T22:30:00Z", "stage": "light"},
+    {"start": "2026-10-16T22:30:00Z", "end": "2026-10-16T23:00:00Z", "stage": "deep"},
+]
+
+
+@pytest.mark.usefixtures("ha_environment", "mock_auth")
+async def test_core_captures_sleep_timeline(
+    hass: HomeAssistant, mock_config_entry: MockConfigEntry, mock_client: MagicMock
+) -> None:
+    """The raw sleep response the library fetches also feeds the stage timeline."""
+    core_data = mock_client.fetch_core_data.return_value
+    mock_client._get_sleep_data_raw = AsyncMock(return_value=_RAW_SLEEP)
+
+    async def _fetch_core(**_kwargs: Any) -> dict[str, Any]:
+        await mock_client._get_sleep_data_raw(date(2026, 10, 17))
+        return core_data
+
+    mock_client.fetch_core_data.side_effect = _fetch_core
+    await _setup(hass, mock_config_entry)
+
+    data = mock_config_entry.runtime_data.core.data
+    assert data["sleepLevels"] == _LEVELS
+    assert data["sleepRestlessMoments"] == ["2026-10-16T22:01:00Z"]
+
+
+@pytest.mark.usefixtures("ha_environment", "mock_auth")
+async def test_get_sleep_night(
+    hass: HomeAssistant, mock_config_entry: MockConfigEntry, mock_client: MagicMock
+) -> None:
+    """get_sleep_night returns any past night without touching the current one."""
+    raw = mock_client._get_sleep_data_raw = AsyncMock(return_value=_RAW_SLEEP)
+    await _setup(hass, mock_config_entry)
+
+    night = await hass.services.async_call(
+        DOMAIN, "get_sleep_night", {"date": "2026-10-17"}, blocking=True, return_response=True
+    )
+
+    raw.assert_awaited_once_with(date(2026, 10, 17))
+    assert night["date"] == "2026-10-17"
+    assert night["sleep_score"] == 81
+    assert night["sleep_levels"] == _LEVELS
+    assert night["sleep_stress"] == [{"time": "2026-10-16T22:00:00Z", "value": 20}]
+    assert "sleepLevels" not in mock_config_entry.runtime_data.core.data
